@@ -1,6 +1,7 @@
 package Management;
 
 import java.util.*;
+import java.util.function.Function;
 
 public class LibraryService {
 	
@@ -9,11 +10,14 @@ public class LibraryService {
 	Scanner scan = new Scanner(System.in);
 	
 	//도서 메서드
-	public void addBook() { //책 추가
+	public void addBook() { //책 추가 완성
 		Book b = new Book();
 		
 		System.out.print("책 이름은 : ");
 		b.setbName(scan.nextLine());
+
+		System.out.print("책 아이디는 : ");
+		b.setBookId(scan.nextLine());
 		
 		System.out.print("책 저자는 : ");
 		b.setAuthor(scan.nextLine());
@@ -24,124 +28,96 @@ public class LibraryService {
 		books.add(b);
 	}
 	
-	public void removeBook() { //도서 삭제
+	public void removeBook() { //도서 삭제 완성
 		
 		System.out.print("삭제하려는 도서의 이름: ");
-		
-		boolean found = false;
+
 		String searchBook =  scan.nextLine();
-		
-		Iterator<Book> it = books.iterator();
-		
-		while(it.hasNext()) {
-			Book b = it.next();
-			
-			if(b.getbName().equals(searchBook)) {
-				it.remove();
-				found = true;
-				System.out.println(b.getbName() + "이 삭제되었습니다.");
-				break;
-			}
-		}
-		
-		if(!found) 
-			System.out.println("삭제하려는 도서는 존재하지 않습니다.");
-		
-	}
-	
-	public void searchBook() { //도서찾기
-		
-		System.out.print("찾으시는 도서의 이름: ");
-		
-		boolean found = false;
-		String searchBook =  scan.nextLine();
-		
-		for(Book b: books) {
-			if(b.getbName().equals(searchBook)) {
-				System.out.println(b);
-				found = true;
-				break;
-			} 
-		}
-		
-		if(!found) 
+
+		Optional<Book> searchResult = findAny(books, s -> s.getBookId(), searchBook);
+
+		if(searchResult.isPresent()) {
+			System.out.println(searchResult.get().getBookId() + "가 삭제되었습니다");
+			books.remove(searchResult.get());
+		} else
 			System.out.println("찾으시는 도서는 존재하지 않습니다.");
+		
 	}
 	
-	public void bookList() { //도서목록 보기
+	public void searchBook() { //도서찾기 완성
+		
+		System.out.print("찾으시는 도서의 번호: ");
+
+		String searchBook =  scan.nextLine();
+
+		Optional<Book> searchResult = findAny(books, b -> b.getBookId(), searchBook);
+
+		if(searchResult.isPresent())
+			System.out.println(searchResult.get());
+		else
+			System.out.println("찾으시는 책은 존재하지 않습니다.");
+	}
+	
+	public void bookList() { //도서목록 보기 완성
 		for(Book b : books) {
 			System.out.println(b);
 		}
 	}
 	
-	public void checkout() { //도서 대출
-		System.out.print("대출하는 학생 이름: ");
-				
-		boolean foundA = false;
-		boolean foundB = false;
-		boolean availBook = false;
-		Book target = null;
+	public void checkout() { //도서 대출 완성
+
+		System.out.print("학번을 입력해주세요 : ");
 		String searchStudent =  scan.nextLine();
-		
-		for(Student b: students) {
-			if(b.getsName().equals(searchStudent)) {
-				foundA = true;
-				break;
-				
-			} 
-		}
-		
-		if(!foundA) 
+
+		Optional<Student> searchResult = findAny(students, s -> s.getsId(), searchStudent);
+
+		if(searchResult.isEmpty()) {
 			System.out.println("학생을 먼저 추가하세요.");
+			addStudent();
+		}
+
+		if (books.isEmpty()) {
+			System.out.println("책을 준비 중입니다");
+			return;
+		}
+
+		bookList();
+
+		System.out.print("찾으시는 도서의 번호: ");
+
+		String searchBook =  scan.nextLine();
+
+		Optional<Book> bSearchResult = findAny(books, b -> b.getBookId(), searchBook);
+
+		if(bSearchResult.isEmpty()) {
+			System.out.println("찾으시는 책은 존재하지 않습니다.");
+			return;
+		}
+
+		if(bSearchResult.get().isCheckout())
+			System.out.println("이미 대출중인 도서입니다");
 		else {
-			System.out.println("대출하고자 하는 도서이름: ");
-			String brrowBook =  scan.nextLine();
-			
-			for(Book b: books) {
-				if(b.getbName().equals(brrowBook)) {
-					foundB = true;
-					availBook = b.isCheckout();
-					target = b;
-					break;
-				} 
-			}
-			
-			if(!foundB) 
-				System.out.println("대출하고자 하는 도서는 존재하지 않습니다.");
-			else {
-				if(!availBook)
-					System.out.println("누군가 도서를 대출 중입니다.");
-				else {
-					System.out.println("도서 대출이 완료되었습니다.");
-					target.setCheckout(false);
-				}
-			}
+			System.out.println("도서 대출이 완료되었습니다");
+			bSearchResult.get().setCheckout(true);
 		}
 	}
 	
 	public void returnBook() { // 도서 반납
 		System.out.print("반납하려는 도서의 이름: ");
-		
-		Book target = null;
+
 		String searchBook =  scan.nextLine();
-		
-		for(Book b: books) {
-			if(b.getbName().equals(searchBook)) {
-				target = b;
-				break;
-			} 
-		}
-		
-		if(target == null) 
-			System.out.println("도서 이름을 다시 입력하세요.");
-		else {
-			System.out.println("도서 반납이 완료되었습니다.");
-			target.setCheckout(true);
-		}
+
+		Optional<Book> searchResult = findAny(books, b -> b.getBookId(), searchBook);
+
+		if(searchResult.isPresent()) {
+			System.out.println(searchResult.get().getBookId() + "가 반납되었습니다");
+			searchResult.get().setCheckout(false);
+		} else
+			System.out.println("찾으시는 도서는 존재하지 않습니다.");
 	}
 	
 	//학생 메서드
-	public void addStudent() { //학생 추가
+	public void addStudent() { //학생 추가 완성
 		Student s = new Student();
 		
 		System.out.print("학생 이름은 : ");
@@ -153,47 +129,30 @@ public class LibraryService {
 		students.add(s);
 	}
 	
-	public void removeStudent() { //학생 삭제
-		
-		System.out.print("삭제하려는 학생 이름: ");
-		
-		boolean found = false;
+	public void removeStudent() { //학생 삭제 완성
+
+		System.out.print("삭제하려는 학번 : ");
 		String searchStudent =  scan.nextLine();
-		
-		Iterator<Student> it = students.iterator();
-		
-		while(it.hasNext()) {
-			Student s = it.next();
-			
-			if(s.getsName().equals(searchStudent)) {
-				it.remove();
-				found = true;
-				System.out.println(s.getsName() + "이 삭제되었습니다.");
-				break;
-			}
-		}
-		
-		if(!found) 
-			System.out.println("삭제하려는 학생은 존재하지 않습니다.");
+
+		Optional<Student> searchResult = findAny(students, s -> s.getsId(), searchStudent);
+
+		if(searchResult.isPresent()) {
+			System.out.println(searchResult.get().getsId() + "가 삭제되었습니다");
+			students.remove(searchResult.get());
+		} else
+			System.out.println("찾으시는 학생은 존재하지 않습니다.");
 	}
 	
-	public void searchStudent() { //학생 검색
+	public void searchStudent() { //학생 검색 완성
 		
-		System.out.print("찾으시는 학생 이름: ");
-		
-		boolean found = false;
+		System.out.print("찾으시는 학번: ");
 		String searchStudent =  scan.nextLine();
 		
-		for(Student b: students) {
-			if(b.getsName().equals(searchStudent)) {
-				System.out.println(b);
-				found = true;
-				break;
-				
-			} 
-		}
+		Optional<Student> searchResult = findAny(students, s -> s.getsId(), searchStudent);
 		
-		if(!found) 
+		if(searchResult.isPresent())
+			System.out.println(searchResult.get());
+		else
 			System.out.println("찾으시는 학생은 존재하지 않습니다.");
 	}
 	
@@ -203,4 +162,16 @@ public class LibraryService {
 		}
 	}
 
+	// 찾기
+	<T> Optional<T> findAny(List<T> list, Function<T, String> getId, String inputId) {
+
+		for (T item : list) {
+			String id = getId.apply(item);
+
+			if(id.equals(inputId))
+				return Optional.of(item);
+		}
+
+		return Optional.empty();
+	}
 }
